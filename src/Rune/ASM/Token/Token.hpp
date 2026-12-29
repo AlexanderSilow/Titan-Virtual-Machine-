@@ -30,5 +30,9 @@ namespace Rune {
     struct Token {
         TokenType type;
         std::string value;
+
+        // Var i filen den står, för felmeddelanden
+        int line   = 0;
+        int column = 0;
     };
 }

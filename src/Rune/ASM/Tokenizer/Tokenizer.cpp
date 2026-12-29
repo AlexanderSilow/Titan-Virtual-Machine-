@@ -16,6 +16,7 @@ void Tokenizer::pollToken(std::string word) {
     }
 
     TokenType type = TokenType::Identifier;
+    int start = column - (int)word.size();
 
     if      (word == "mov")      { type = TokenType::Move; }
     else if (word == "add")      { type = TokenType::Add; }
@@ -44,11 +45,9 @@ void Tokenizer::pollToken(std::string word) {
     else if (word == "@end")     { type = TokenType::End; }
     else if (word == "@include") { type = TokenType::Include; }
     else if (word == "@store")   { type = TokenType::StoreData; }
-    else if (word[0] == '@')     { throw std::runtime_error("Unknown directive " + word); }
 
     else if (word[0] == '%' && word[1] == 'r') { type = TokenType::RegisterArg; }
     else if (word[0] == '%' && word[1] == 'i') { type = TokenType::ValueArg; }
-    else if (word[0] == '%')     { throw std::runtime_error("Unknown argument " + word); }
 
     else if (word == ":")        { type = TokenType::Colon; }
     else if (word[0] == '\'')    { type = TokenType::Character; }
@@ -56,25 +55,30 @@ void Tokenizer::pollToken(std::string word) {
     else if (word[0] == '$')     { type = TokenType::Hex; word.erase(0, 1); }
     else if (word[0] >= '0' && word[0] <= '9') { type = TokenType::Number; }
 
-    tokens.push_back({type, word});
+    tokens.push_back({type, word, line, start});
 }
 
 void Tokenizer::read() {
-    std::string line;
+    std::string text;
 
-    while (std::getline(file,line)) {
+    while (std::getline(file, text)) {
         std::string word;
 
-        for (auto& c : line) {
+        line++;
+        column = 0;
+
+        for (auto& c : text) {
             if (c == ';') {
                 break;
             }
 
             switch (c) {
                 case ' ': pollToken(word); word.clear(); break;
-                case ':': pollToken(word); pollToken(":"); word.clear(); break;
+                case ':': pollToken(word); column++; pollToken(":"); word.clear(); column--; break;
                 default: word.push_back(c); break;
             }
+
+            column++;
         }
 
         pollToken(word);

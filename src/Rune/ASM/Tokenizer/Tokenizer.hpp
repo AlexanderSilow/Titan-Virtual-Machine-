@@ -10,6 +10,9 @@ namespace Rune {
 
         std::fstream file;
 
+        int line   = 0;
+        int column = 0;
+
         public:
 
         Tokenizer() = default;

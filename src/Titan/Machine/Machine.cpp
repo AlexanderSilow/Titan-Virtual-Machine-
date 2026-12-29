@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "Rune/ASM/Checker/Checker.hpp"
+
 using namespace Titan;
 
 Machine::Machine() = default;
@@ -27,6 +29,9 @@ void Machine::clearBin() {
 void Machine::run() {
     tokenizer.open(RASM_DIR "/main.rasm");
     tokenizer.read();
+
+    Rune::Checker checker{tokenizer.get(), RASM_DIR "/main.rasm"};
+    checker.check();
 
     openBin();
     clearBin();
