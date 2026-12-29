@@ -53,6 +53,7 @@ namespace Rune {
         void parseStore();
 
         void assembleMacro();
+        size_t argumentsOnLine();
 
         public:
 

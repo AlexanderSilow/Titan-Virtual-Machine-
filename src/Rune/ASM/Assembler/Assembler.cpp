@@ -32,6 +32,7 @@ u8 Assembler::tokenToRegister(const TokenType type) {
         case TokenType::R: return Registers::R;
         case TokenType::FL: return Registers::FL;
         case TokenType::MP: return Registers::MP;
+        case TokenType::MM: return Registers::MM;
         case TokenType::SP: return Registers::SP;
         case TokenType::PC: return Registers::PC;
         default: throwUnexpectedToken(get(), "Unexpected register");
@@ -45,8 +46,11 @@ u8 Assembler::tokenToInstruction(const TokenType type) {
         case TokenType::Sub:     return Instructions::Sub;
         case TokenType::Load:    return Instructions::Load;
         case TokenType::Store:   return Instructions::Store;
+        case TokenType::LoadMacro:  return Instructions::LoadMacro;
+        case TokenType::StoreMacro: return Instructions::StoreMacro;
         case TokenType::Compare: return Instructions::Compare;
         case TokenType::And:     return Instructions::And;
+        case TokenType::Nor:     return Instructions::Nor;
         case TokenType::Syscall: return Instructions::Syscall;
         default: throwUnexpectedToken(get(), "Unexpected instruction");
     }
@@ -84,6 +88,7 @@ bool Assembler::isTokenRegister(TokenType type) {
         case TokenType::R:  return true;
         case TokenType::FL: return true;
         case TokenType::MP: return true;
+        case TokenType::MM: return true;
         case TokenType::SP: return true;
         case TokenType::PC: return true;
         default: return false;
@@ -96,12 +101,14 @@ Argument Assembler::tokenToArgument(const Token &token) {
     if (token.value == "%r2") return Argument::R2;
     if (token.value == "%r3") return Argument::R3;
     if (token.value == "%r4") return Argument::R4;
+    if (token.value == "%r5") return Argument::R5;
 
     if (token.value == "%i0") return Argument::I0;
     if (token.value == "%i1") return Argument::I1;
     if (token.value == "%i2") return Argument::I2;
     if (token.value == "%i3") return Argument::I3;
     if (token.value == "%i4") return Argument::I4;
+    if (token.value == "%i5") return Argument::I5;
 
     throwUnexpectedToken(token, "Unknown argument");
 }
@@ -121,6 +128,7 @@ bool Assembler::isArgumentRegister(Argument arg) {
         case Argument::R2: return true;
         case Argument::R3: return true;
         case Argument::R4: return true;
+        case Argument::R5: return true;
         default: return false;
     }
 }
@@ -174,13 +182,15 @@ void Assembler::twoOperants() {
 }
 
 void Assembler::parseLoad() {
+    u8 inst = tokenToInstruction(get().type);
     advance();
     u8 reg = tokenToRegister(get().type);
-    boxes.push_back({Instructions::Load, reg, 0, locationCounter});
+    boxes.push_back({inst, reg, 0, locationCounter});
     locationCounter++;
 }
 
 void Assembler::parseStore() {
+    u8 inst = tokenToInstruction(get().type);
     advance();
 
     u8 reg    = 0;
@@ -192,7 +202,7 @@ void Assembler::parseStore() {
         value = tokenToValue(get());
     }
 
-    boxes.push_back({Instructions::Store, reg, value, locationCounter});
+    boxes.push_back({inst, reg, value, locationCounter});
     locationCounter++;
 }
 
@@ -222,6 +232,17 @@ void Assembler::assembleMacro() {
     }
 
     throwUndefinedBehavior("Macro does not have an end");
+}
+
+// Hur många tokens som står efter macrots namn på samma rad
+size_t Assembler::argumentsOnLine() {
+    size_t count = 0;
+
+    while (index + count + 1 < tokens.size() &&
+           tokens[index + count + 1].line == get().line &&
+           tokens[index + count + 1].file == get().file) count++;
+
+    return count;
 }
 
 void Assembler::assemble() {
@@ -256,6 +277,8 @@ void Assembler::assemble() {
 
                     isMatched = true;
 
+                    if (macro.arguments.size() != argumentsOnLine()) continue;
+
                     for (int i = 0; i < macro.arguments.size(); i++) {
                         if (isArgumentRegister(macro.arguments[i]) != isTokenRegister(tokens[index + i + 1].type)) {
                             isMatch = false;
@@ -269,7 +292,8 @@ void Assembler::assemble() {
                             if (token.type == TokenType::RegisterArg) {
                                 for (auto& binding : bindings) {
                                     if (tokenToArgument(token) == binding.arg) {
-                                        token = binding.token;
+                                        token.type  = binding.token.type;
+                                        token.value = binding.token.value;
                                         break;
                                     }
                                 }
@@ -278,7 +302,8 @@ void Assembler::assemble() {
                             if (token.type == TokenType::ValueArg) {
                                 for (auto& binding : bindings) {
                                     if (tokenToArgument(token) == binding.arg) {
-                                        token = binding.token;
+                                        token.type  = binding.token.type;
+                                        token.value = binding.token.value;
                                         break;
                                     }
                                 }
@@ -317,7 +342,9 @@ void Assembler::assemble() {
         if (t == TokenType::Move  || t == TokenType::Add     ||
             t == TokenType::Sub   || t == TokenType::Load    ||
             t == TokenType::Store || t == TokenType::Compare ||
+            t == TokenType::LoadMacro || t == TokenType::StoreMacro ||
             t == TokenType::And   || t == TokenType::Syscall ||
+            t == TokenType::Nor   ||
             t == TokenType::StoreData) locationCounter++;
     }
 
@@ -337,14 +364,15 @@ void Assembler::assemble() {
         }
 
         if (get().type == TokenType::Move    || get().type == TokenType::Add || get().type == TokenType::Sub ||
-            get().type == TokenType::Compare || get().type == TokenType::And) { twoOperants(); continue; }
+            get().type == TokenType::Compare || get().type == TokenType::And ||
+            get().type == TokenType::Nor) { twoOperants(); continue; }
 
 
-        if (get().type == TokenType::Load) {
+        if (get().type == TokenType::Load || get().type == TokenType::LoadMacro) {
             parseLoad();
             continue;
         }
-        if (get().type == TokenType::Store) {
+        if (get().type == TokenType::Store || get().type == TokenType::StoreMacro) {
             parseStore();
             continue;
         }

@@ -19,6 +19,7 @@ namespace Titan {
 
         u16 FL = 0;
         u16 MP = 0;
+        u16 MM = 0;
         u16 SP = 0;
         u16 PC = 0;
 

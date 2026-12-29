@@ -4,6 +4,7 @@ using namespace Rune;
 
 void Tokenizer::open(std::string fileName) {
     file.open(fileName);
+    name = fileName;
 
     if (!file.is_open()) {
         throw std::runtime_error("Unable open file");
@@ -23,8 +24,11 @@ void Tokenizer::pollToken(std::string word) {
     else if (word == "sub")      { type = TokenType::Sub; }
     else if (word == "lod")      { type = TokenType::Load; }
     else if (word == "sto")      { type = TokenType::Store; }
+    else if (word == "lodm")     { type = TokenType::LoadMacro; }
+    else if (word == "stom")     { type = TokenType::StoreMacro; }
     else if (word == "cmp")      { type = TokenType::Compare; }
     else if (word == "and")      { type = TokenType::And; }
+    else if (word == "nor")      { type = TokenType::Nor; }
     else if (word == "syscall")  { type = TokenType::Syscall; }
 
     else if (word == "a")        { type = TokenType::A; }
@@ -35,6 +39,7 @@ void Tokenizer::pollToken(std::string word) {
     else if (word == "f")        { type = TokenType::F; }
     else if (word == "r")        { type = TokenType::R; }
     else if (word == "mp")       { type = TokenType::MP; }
+    else if (word == "mm")       { type = TokenType::MM; }
     else if (word == "sp")       { type = TokenType::SP; }
     else if (word == "pc")       { type = TokenType::PC; }
     else if (word == "fl")       { type = TokenType::FL; }
@@ -60,7 +65,7 @@ void Tokenizer::pollToken(std::string word) {
         word = word.substr(1, word.size() - 2);
     }
 
-    tokens.push_back({type, word, line, start});
+    tokens.push_back({type, word, line, start, name});
 }
 
 void Tokenizer::read() {

@@ -49,6 +49,7 @@ bool Checker::isRegister(const Token& token) {
         case TokenType::F:
         case TokenType::R:
         case TokenType::MP:
+        case TokenType::MM:
         case TokenType::SP:
         case TokenType::PC:
         case TokenType::FL: return true;
@@ -63,8 +64,11 @@ bool Checker::isInstruction(const Token& token) {
         case TokenType::Sub:
         case TokenType::Load:
         case TokenType::Store:
+        case TokenType::LoadMacro:
+        case TokenType::StoreMacro:
         case TokenType::Compare:
         case TokenType::And:
+        case TokenType::Nor:
         case TokenType::Syscall: return true;
         default: return false;
     }
@@ -224,29 +228,21 @@ void Checker::findMacros() {
     }
 }
 
-// Assemblern tar det första macrot vars argument passar.
-// Börjar två med samma sorts argument kan den ta fel.
+// Två macros får ha samma namn om de har olika många argument, eller olika sorter
 void Checker::compareMacros() {
     for (size_t i = 0; i < macros.size(); i++) {
         for (size_t j = 0; j < i; j++) {
             if (macros[i].name.value != macros[j].name.value) continue;
+            if (macros[i].arguments.size() != macros[j].arguments.size()) continue;
 
-            size_t shortest = std::min(macros[i].arguments.size(), macros[j].arguments.size());
             bool same = true;
-
-            for (size_t k = 0; k < shortest; k++) {
+            for (size_t k = 0; k < macros[i].arguments.size(); k++) {
                 if (macros[i].arguments[k].type != macros[j].arguments[k].type) same = false;
             }
 
             if (!same) continue;
 
-            std::string where = place(macros[j].name, macros[i].name);
-
-            if (macros[i].arguments.size() == macros[j].arguments.size())
-                error(macros[i].name, "Macro " + describe(macros[i]) + " already exists on " + where);
-            else
-                error(macros[i].name, "Macro " + describe(macros[i]) + " starts with the same arguments as " +
-                                      describe(macros[j]) + " on " + where + ", the assembler can not tell them apart");
+            error(macros[i].name, "Macro " + describe(macros[i]) + " already exists on " + place(macros[j].name, macros[i].name));
             break;
         }
     }
@@ -343,8 +339,8 @@ void Checker::checkMacro() {
 
     for (size_t i = 0; i < macro.arguments.size(); i++) {
         std::string value = macro.arguments[i].value;
-        if (value.size() != 3 || value[2] < '0' || value[2] > '4')
-            error(macro.arguments[i], "'" + value + "' does not exist, there are only %r0-%r4 and %i0-%i4");
+        if (value.size() != 3 || value[2] < '0' || value[2] > '5')
+            error(macro.arguments[i], "'" + value + "' does not exist, there are only %r0-%r5 and %i0-%i5");
 
         for (size_t j = 0; j < i; j++) {
             if (macro.arguments[j].value == value) error(macro.arguments[i], "'" + value + "' is used twice");
@@ -358,7 +354,7 @@ void Checker::checkMacro() {
 
     index++;
     if (tokens[index].type != TokenType::Colon) {
-        error(tokens[index], "Expected %r0-%r4, %i0-%i4 or ':', but got '" + tokens[index].value + "'");
+        error(tokens[index], "Expected %r0-%r5, %i0-%i5 or ':', but got '" + tokens[index].value + "'");
         skipLine();
     }
 }
@@ -395,6 +391,8 @@ void Checker::checkDefine() {
 void Checker::checkInstruction() {
     Token instruction = tokens[index];
     std::string name = instruction.value;
+    bool isLoad  = instruction.type == TokenType::Load  || instruction.type == TokenType::LoadMacro;
+    bool isStore = instruction.type == TokenType::Store || instruction.type == TokenType::StoreMacro;
 
     if (instruction.type == TokenType::Syscall) {
         checkNothingLeft(name);
@@ -402,15 +400,15 @@ void Checker::checkInstruction() {
     }
 
     if (!hasNext()) {
-        if (instruction.type == TokenType::Load)       error(instruction, "'lod' needs a register");
-        else if (instruction.type == TokenType::Store) error(instruction, "'sto' needs a register or a value");
-        else                                           error(instruction, "'" + name + "' needs a register and a value");
+        if (isLoad)       error(instruction, "'" + name + "' needs a register");
+        else if (isStore) error(instruction, "'" + name + "' needs a register or a value");
+        else              error(instruction, "'" + name + "' needs a register and a value");
         return;
     }
 
     index++;
 
-    if (instruction.type == TokenType::Store) {
+    if (isStore) {
         if (!checkValue(tokens[index], name)) { skipLine(); return; }
         checkNothingLeft(name);
         return;
@@ -418,7 +416,7 @@ void Checker::checkInstruction() {
 
     if (!checkRegister(tokens[index], name)) { skipLine(); return; }
 
-    if (instruction.type != TokenType::Load) {
+    if (!isLoad) {
         if (!hasNext()) {
             error(tokens[index], "'" + name + " " + tokens[index].value + "' needs a register or a value at the end");
             return;
@@ -447,14 +445,15 @@ void Checker::checkCall() {
     while (hasNext() && isOperand(tokens[index + 1])) {
         index++;
 
-        // Ett nytt macro eller en label på samma rad är inget argument
-        if (tokens[index].type == TokenType::Identifier && (isMacro(tokens[index].value) || nextIsColon())) {
-            index--;
-            break;
-        }
-
         arguments.push_back(tokens[index]);
         if (!checkValue(tokens[index], name.value)) correct = false;
+    }
+
+    // Assemblern räknar allt på raden som argument, så inget annat får stå efter
+    if (hasNext()) {
+        error(tokens[index + 1], "'" + tokens[index + 1].value + "' can not be on the same line as macro '" + name.value + "'");
+        skipLine();
+        return;
     }
 
     if (!correct) return;
@@ -513,7 +512,7 @@ void Checker::checkUnknownWord() {
         return;
     }
 
-    std::vector<std::string> words = {"mov", "add", "sub", "lod", "sto", "cmp", "and", "syscall"};
+    std::vector<std::string> words = {"mov", "add", "sub", "lod", "sto", "lodm", "stom", "cmp", "and", "nor", "syscall"};
     for (auto& macro : macros) words.push_back(macro.name.value);
 
     std::string help = suggestion(word, words);

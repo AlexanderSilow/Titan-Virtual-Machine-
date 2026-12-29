@@ -16,5 +16,6 @@ namespace Titan::Registers {
         MP = 9,
         SP = 10,
         PC = 11,
+        MM = 12,
     };
 }

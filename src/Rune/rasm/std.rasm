@@ -1,4 +1,167 @@
 
+@org $E000
 
-@define SYS_EXIT 0
-@define SYS_WRITE 1
+@define SYS_EXIT     0
+@define SYS_WRITE    1
+@define SYS_NEW_LINE 2
+
+mov sp $FFFF
+
+@macro exit:
+    mov r 0
+    syscall
+@end
+
+
+@macro jmp %i0:
+    mov pc %i0
+@end
+
+@macro jmp %r0:
+    mov pc %r0
+@end
+
+
+@macro push %r0:
+    mov mm sp
+    stom %r0
+    dec sp
+@end
+
+@macro push %r0 %r1:
+    push %r0
+    push %r1
+@end
+
+@macro push %r0 %r1 %r2:
+    push %r0 %r1
+    push %r2
+@end
+
+@macro push %r0 %r1 %r2 %r3:
+    push %r0 %r1 %r2
+    push %r3
+@end
+
+@macro push %r0 %r1 %r2 %r3 %r4:
+    push %r0 %r1 %r2 %r3
+    push %r4
+@end
+
+@macro push %r0 %r1 %r2 %r3 %r4 %r5:
+    push %r0 %r1 %r2 %r3 %r4
+    push %r5
+@end
+
+@macro pusha:
+    push a b c d e f
+@end
+
+@macro push %i0:
+    mov mm sp
+    stom %i0
+    dec sp
+@end
+
+@macro push %i0 %i1:
+    push %i0
+    push %i1
+@end
+
+@macro push %i0 %i1 %i2:
+    push %i0 %i1
+    push %i2
+@end
+
+@macro push %i0 %i1 %i2 %i3:
+    push %i0 %i1 %i2
+    push %i3
+@end
+
+@macro push %i0 %i1 %i2 %i3 %i4:
+    push %i0 %i1 %i2 %i3
+    push %i4
+@end
+
+@macro push %i0 %i1 %i2 %i3 %i4 %i5:
+    push %i0 %i1 %i2 %i3 %i4
+    push %i5
+@end
+
+@macro pop %r0:
+    inc sp
+    mov mm sp
+    lodm %r0
+@end
+
+@macro pop %r0 %r1:
+    pop %r0
+    pop %r1
+@end
+
+@macro pop %r0 %r1 %r2:
+    pop %r0 %r1
+    pop %r2
+@end
+
+@macro pop %r0 %r1 %r2 %r3:
+    pop %r0 %r1 %r2
+    pop %r3
+@end
+
+@macro pop %r0 %r1 %r2 %r3 %r4:
+    pop %r0 %r1 %r2 %r3
+    pop %r4
+@end
+
+@macro pop %r0 %r1 %r2 %r3 %r4 %r5:
+    pop %r0 %r1 %r2 %r3 %r4
+    pop %r5
+@end
+
+@macro popa:
+    pop f e d c b a
+@end
+
+
+@macro prt %r0:
+    push a r
+    mov a %r0
+    mov r SYS_WRITE
+    syscall
+    pop r a
+@end
+
+@macro prt %i0:
+    push a r
+    mov a %i0
+    mov r SYS_WRITE
+    syscall
+    pop r a
+@end
+
+@macro nl:
+    push r
+    mov r SYS_NEW_LINE
+    syscall
+    pop r
+@end
+
+@macro inc %r0:
+    add %r0 1
+@end
+
+@macro dec %r0:
+    sub %r0 1
+@end
+
+@macro call %i0:
+    push pc
+    jmp %i0
+@end
+
+@macro ret:
+    pop mm
+    add mm 3
+    jmp mm
+@end

@@ -4,10 +4,10 @@
 namespace Rune {
     enum class TokenType {
         // Instruktioner
-        Move, Add, Sub, Load, Store, Compare, And, Syscall,
+        Move, Add, Sub, Load, Store, LoadMacro, StoreMacro, Compare, And, Nor, Syscall,
 
         // Register
-        A, B, C, D, E, F, R, MP, SP, PC, FL,
+        A, B, C, D, E, F, R, MP, MM, SP, PC, FL,
 
         // Skrivs med @
         Org, Define, Macro, End, Include, StoreData,
@@ -34,6 +34,6 @@ namespace Rune {
         // Var i filen den står, för felmeddelanden
         int line   = 0;
         int column = 0;
-        std::string file;   // fylls i av Checkern
+        std::string file;
     };
 }

@@ -9,6 +9,7 @@ namespace Rune {
         std::vector<Token> tokens;
 
         std::fstream file;
+        std::string name;
 
         int line   = 0;
         int column = 0;

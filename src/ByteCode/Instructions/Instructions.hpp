@@ -16,6 +16,10 @@ namespace Titan::Instructions {
         And         = 11,
         AndReg      = And | 0b10000000,
         Syscall     = 13,
+        LoadMacro   = 14,
+        StoreMacro  = 15,
+        Nor         = 16,
+        NorReg      = Nor | 0b10000000,
 
         Register    = 0b10000000,
     };

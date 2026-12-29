@@ -7,6 +7,8 @@
 #include <ostream>
 #include <stdexcept>
 
+#include "Rune/ASM/Token.hpp"
+
 using namespace Titan;
 
 void CPU::setRegisterValue(RAM& ram, u16 value) {
@@ -20,6 +22,7 @@ void CPU::setRegisterValue(RAM& ram, u16 value) {
         case Registers::R:  R  = value; break;
         case Registers::FL: FL = value; break;
         case Registers::MP: MP = value; break;
+        case Registers::MM: MM = value; break;
         case Registers::SP: SP = value; break;
         case Registers::PC: PC = value; break;
         default: throw std::runtime_error("Unknown register");
@@ -37,6 +40,7 @@ u16 CPU::getRegisterFromByte(u8 register_) const {
         case Registers::R:  return R;
         case Registers::FL: return FL;
         case Registers::MP: return MP;
+        case Registers::MM: return MM;
         case Registers::SP: return SP;
         case Registers::PC: return PC;
         default: throw std::runtime_error("Unknown register");
@@ -88,6 +92,24 @@ void CPU::run(RAM &ram) {
 
             setRegisterValue(ram, register_ & value);
         }
+        else if (ram.load(PC).instruction == Instructions::AndReg) {
+            u16 register_ = getRegisterFromByte(ram.load(PC).register_);
+            u16 value     = getRegisterFromByte(ram.load(PC).value);
+
+            setRegisterValue(ram, register_ & value);
+        }
+        else if (ram.load(PC).instruction == Instructions::Nor) {
+            u16 register_ = getRegisterFromByte(ram.load(PC).register_);
+            u16 value = ram.load(PC).value;
+
+            setRegisterValue(ram, ~(register_ | value));
+        }
+        else if (ram.load(PC).instruction == Instructions::NorReg) {
+            u16 register_ = getRegisterFromByte(ram.load(PC).register_);
+            u16 value     = getRegisterFromByte(ram.load(PC).value);
+
+            setRegisterValue(ram, ~(register_ | value));
+        }
         else if (ram.load(PC).instruction == Instructions::Load) {
             setRegisterValue(ram, ram.load(MP).value);
         }
@@ -98,10 +120,21 @@ void CPU::run(RAM &ram) {
                 ram.store(MP, {0, 0, getRegisterFromByte(ram.load(PC).register_)});
             }
         }
+        else if (ram.load(PC).instruction == Instructions::LoadMacro) {
+            setRegisterValue(ram, ram.load(MM).value);
+        }
+        else if (ram.load(PC).instruction == Instructions::StoreMacro) {
+            if (ram.load(PC).register_ == 0) {
+                ram.store(MM, {0, 0, ram.load(PC).value});
+            } else {
+                ram.store(MM, {0, 0, getRegisterFromByte(ram.load(PC).register_)});
+            }
+        }
         else if (ram.load(PC).instruction == Instructions::Syscall) {
             switch (R) {
                 case 0: return;
-                case 1: std::cout << A << '\n'; break;
+                case 1: std::cout << A;    break;
+                case 2: std::cout << '\n'; break;
                 default: throw std::runtime_error("Unknown syscall");
             }
         }
