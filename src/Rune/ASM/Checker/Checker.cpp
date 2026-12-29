@@ -4,6 +4,8 @@
 #include <fstream>
 #include <stdexcept>
 
+#include "Rune/ASM/Tokenizer/Tokenizer.hpp"
+
 using namespace Rune;
 
 // ---------------------------------------------------------------- Hjälp
@@ -11,7 +13,8 @@ using namespace Rune;
 void Checker::error(const Token& token, const std::string& message) {
     // Samma fel på samma ställe visas bara en gång
     for (auto& e : errors) {
-        if (e.token.line == token.line && e.token.column == token.column && e.message == message) return;
+        if (e.token.file == token.file && e.token.line == token.line &&
+            e.token.column == token.column && e.message == message) return;
     }
 
     errors.push_back({token, message});
@@ -19,7 +22,8 @@ void Checker::error(const Token& token, const std::string& message) {
 
 // Finns det en token till på samma rad?
 bool Checker::hasNext() {
-    return index + 1 < tokens.size() && tokens[index + 1].line == tokens[index].line;
+    return index + 1 < tokens.size() && tokens[index + 1].line == tokens[index].line &&
+                                        tokens[index + 1].file == tokens[index].file;
 }
 
 bool Checker::nextIsColon() {
@@ -145,6 +149,59 @@ std::string Checker::describe(const MacroInfo& macro) {
     return "'" + text + "'";
 }
 
+// ---------------------------------------------------------------- Steg 0: läs in filerna i @include
+
+// Mappen som main.rasm ligger i, med / på slutet
+std::string Checker::folder() {
+    return fileName.substr(0, fileName.find_last_of("/\\") + 1);
+}
+
+// "line 5", eller "std.rasm:5" om det är i en annan fil
+std::string Checker::place(const Token& made, const Token& now) {
+    if (made.file == now.file) return "line " + std::to_string(made.line);
+    return made.file + ":" + std::to_string(made.line);
+}
+
+// Byter ut @include "fil" mot det som står i filen.
+// Det händer bara i Checkerns egen kopia, assemblern gör sin egen include.
+void Checker::readIncludes() {
+    files.push_back(fileName.substr(folder().size()));
+    for (auto& token : tokens) token.file = files[0];
+
+    for (index = 0; index < tokens.size(); index++) {
+        if (tokens[index].type != TokenType::Include || !hasNext()) continue;
+
+        Token name = tokens[index + 1];
+
+        // Saknas citattecken säger checkStatement till senare
+        if (name.type != TokenType::String || name.value[0] == '"') continue;
+
+        if (std::find(files.begin(), files.end(), name.value) != files.end()) {
+            error(name, "'" + name.value + "' is already included");
+            continue;
+        }
+
+        std::ifstream exists(folder() + name.value);
+        if (name.value.empty() || !exists.is_open()) {
+            error(name, "Can not find the file '" + name.value + "'");
+            continue;
+        }
+
+        files.push_back(name.value);
+
+        Tokenizer tokenizer;
+        tokenizer.open(folder() + name.value);
+        tokenizer.read();
+        for (auto& token : tokenizer.get()) token.file = name.value;
+
+        tokens.erase(tokens.begin() + index, tokens.begin() + index + 2);
+        tokens.insert(tokens.begin() + index, tokenizer.get().begin(), tokenizer.get().end());
+
+        // Börja om på samma plats, filen kan ha en egen @include
+        index--;
+    }
+}
+
 // ---------------------------------------------------------------- Steg 1: hitta alla macros
 
 void Checker::findMacros() {
@@ -183,13 +240,13 @@ void Checker::compareMacros() {
 
             if (!same) continue;
 
-            std::string line = std::to_string(macros[j].name.line);
+            std::string where = place(macros[j].name, macros[i].name);
 
             if (macros[i].arguments.size() == macros[j].arguments.size())
-                error(macros[i].name, "Macro " + describe(macros[i]) + " already exists on line " + line);
+                error(macros[i].name, "Macro " + describe(macros[i]) + " already exists on " + where);
             else
                 error(macros[i].name, "Macro " + describe(macros[i]) + " starts with the same arguments as " +
-                                      describe(macros[j]) + " on line " + line + ", the assembler can not tell them apart");
+                                      describe(macros[j]) + " on " + where + ", the assembler can not tell them apart");
             break;
         }
     }
@@ -234,6 +291,8 @@ void Checker::checkStatement() {
     if (token.type == TokenType::Include) {
         if (!hasNext() || tokens[index + 1].type != TokenType::String)
             error(token, "@include needs a file name in quotes, like \"std.rasm\"");
+        else if (tokens[index + 1].value[0] == '"')
+            error(tokens[index + 1], "Missing \" at the end");
         skipLine();
         return;
     }
@@ -431,7 +490,7 @@ void Checker::checkCall() {
     }
 
     if (currentMacro == -1 && macros[found].position > position) {
-        error(name, "Macro " + describe(macros[found]) + " is made on line " + std::to_string(macros[found].name.line) +
+        error(name, "Macro " + describe(macros[found]) + " is made on " + place(macros[found].name, name) +
                     ", it has to be above the place where it is used");
         return;
     }
@@ -510,7 +569,13 @@ bool Checker::checkValue(const Token& token, const std::string& owner, bool abov
         return true;
     }
 
-    if (token.type == TokenType::Character || token.type == TokenType::String) {
+    if (token.type == TokenType::String) {
+        if (value[0] == '"') error(token, "Missing \" at the end");
+        else                 error(token, "Text does not work yet: \"" + value + "\"");
+        return false;
+    }
+
+    if (token.type == TokenType::Character) {
         error(token, "Text does not work yet: " + value);
         return false;
     }
@@ -605,13 +670,13 @@ void Checker::createNames(const std::vector<Name>& list, const Token* caller) {
                 exists = true;
 
                 if (caller != nullptr)
-                    error(where, "Macro '" + where.value + "' makes '" + full + "', but it already exists on line " + std::to_string(k.line));
+                    error(where, "Macro '" + where.value + "' makes '" + full + "', but it already exists on " + place(k.token, where));
                 else
-                    error(where, "'" + full + "' already exists on line " + std::to_string(k.line));
+                    error(where, "'" + full + "' already exists on " + place(k.token, where));
                 break;
             }
 
-            if (!exists) known.push_back({full, where.line});
+            if (!exists) known.push_back({full, where});
             if (name.type == NameType::Label && name.token.value[0] != '.') scope = name.token.value;
         }
     }
@@ -640,6 +705,7 @@ void Checker::useNames(const std::vector<Name>& list) {
 // ---------------------------------------------------------------- Allt ihop
 
 void Checker::check() {
+    readIncludes();
     findMacros();
     compareMacros();
 
@@ -669,37 +735,45 @@ void Checker::check() {
 }
 
 void Checker::throwErrors() {
-    // Sortera så att de kommer i samma ordning som i filen
-    for (size_t i = 0; i < errors.size(); i++) {
-        for (size_t j = i + 1; j < errors.size(); j++) {
-            bool before = errors[j].token.line < errors[i].token.line ||
-                         (errors[j].token.line == errors[i].token.line && errors[j].token.column < errors[i].token.column);
-            if (before) std::swap(errors[i], errors[j]);
-        }
-    }
-
-    // Läs in raderna igen för att kunna visa dem
-    std::vector<std::string> lines;
-    std::ifstream file(fileName);
-    std::string line;
-    while (std::getline(file, line)) lines.push_back(line);
-
-    std::string shortName = fileName.substr(fileName.find_last_of("/\\") + 1);
     std::string text;
 
-    for (auto& e : errors) {
-        std::string number = std::to_string(e.token.line);
-        text += shortName + ":" + number + ": " + e.message + "\n";
-
-        if (e.token.line >= 1 && e.token.line <= (int)lines.size()) {
-            size_t length = e.token.value.size();
-            if (e.token.type == TokenType::Hex) length++;   // $ är borttaget ur value
-
-            text += "  " + number + " | " + lines[e.token.line - 1] + "\n";
-            text += "  " + std::string(number.size(), ' ') + " | " + std::string(e.token.column, ' ') +
-                    std::string(length, '^') + "\n";
+    // En fil i taget, main.rasm först
+    for (auto& fileInError : files) {
+        std::vector<Error> list;
+        for (auto& e : errors) {
+            if (e.token.file == fileInError) list.push_back(e);
         }
-        text += "\n";
+
+        // Sortera så att de kommer i samma ordning som i filen
+        for (size_t i = 0; i < list.size(); i++) {
+            for (size_t j = i + 1; j < list.size(); j++) {
+                bool before = list[j].token.line < list[i].token.line ||
+                             (list[j].token.line == list[i].token.line && list[j].token.column < list[i].token.column);
+                if (before) std::swap(list[i], list[j]);
+            }
+        }
+
+        // Läs in raderna igen för att kunna visa dem
+        std::vector<std::string> lines;
+        std::ifstream file(folder() + fileInError);
+        std::string line;
+        while (std::getline(file, line)) lines.push_back(line);
+
+        for (auto& e : list) {
+            std::string number = std::to_string(e.token.line);
+            text += fileInError + ":" + number + ": " + e.message + "\n";
+
+            if (e.token.line >= 1 && e.token.line <= (int)lines.size()) {
+                size_t length = e.token.value.size();
+                if (e.token.type == TokenType::Hex) length++;   // $ är borttaget ur value
+                if (e.token.type == TokenType::String && e.token.value[0] != '"') length += 2;   // båda " är borttagna
+
+                text += "  " + number + " | " + lines[e.token.line - 1] + "\n";
+                text += "  " + std::string(number.size(), ' ') + " | " + std::string(e.token.column, ' ') +
+                        std::string(length, '^') + "\n";
+            }
+            text += "\n";
+        }
     }
 
     if (errors.size() == 1) text += "1 error";

@@ -34,5 +34,6 @@ namespace Rune {
         // Var i filen den står, för felmeddelanden
         int line   = 0;
         int column = 0;
+        std::string file;   // fylls i av Checkern
     };
 }

@@ -230,6 +230,21 @@ void Assembler::assemble() {
             setOrigin();
             continue;
         }
+        if (get().type == TokenType::Include) {
+            advance();
+            expect(TokenType::String, get());
+
+            Tokenizer tokenizer;
+            tokenizer.open(RASM_DIR "/" + get().value);
+
+            tokenizer.read();
+
+            tokens.erase(tokens.begin() + index - 1, tokens.begin() + index + 1);
+            tokens.insert(tokens.begin() + index - 1, tokenizer.get().begin(), tokenizer.get().end());
+            index -= 2;
+
+            continue;
+        }
         if (get().type == TokenType::Identifier) {
             bool isLabel = true;
             bool isMatched = false;
@@ -354,6 +369,10 @@ void Assembler::assemble() {
         // En label: namnet och kolonet är redan klara från första varvet
         if (get().type == TokenType::Identifier && index + 1 < tokens.size() &&
             tokens[index + 1].type == TokenType::Colon) {
+            advance(); continue;
+        }
+
+        if (get().type == TokenType::Include) {
             advance(); continue;
         }
 

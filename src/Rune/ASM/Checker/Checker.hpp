@@ -1,5 +1,6 @@
 #pragma once
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "Rune/ASM/Token.hpp"
@@ -26,7 +27,7 @@ namespace Rune {
 
         struct KnownName {
             std::string name;
-            int line;
+            Token token;    // där det skapades
         };
 
         struct Error {
@@ -46,8 +47,8 @@ namespace Rune {
         std::string scope;
 
         std::vector<Error> errors;
+        std::vector<std::string> files; // alla filer som är med, main.rasm först
 
-        // Hjälp
         void error(const Token& token, const std::string& message);
         bool hasNext();
         bool nextIsColon();
@@ -62,11 +63,13 @@ namespace Rune {
         std::string suggestion(const std::string& word, const std::vector<std::string>& words);
         std::string describe(const MacroInfo& macro);
 
-        // Steg 1: hitta alla macros
+        std::string folder();
+        std::string place(const Token& made, const Token& now);
+        void readIncludes();
+
         void findMacros();
         void compareMacros();
 
-        // Steg 2: kolla varje rad
         void checkStatement();
         void checkLabel();
         void checkMacro();
@@ -79,7 +82,6 @@ namespace Rune {
         bool checkArgument(const Token& token);
         void checkNothingLeft(const std::string& owner);
 
-        // Steg 3: kolla namnen
         bool checkLoop(int macro, std::vector<int>& path);
         std::string fullName(const std::string& name);
         void createNames(const std::vector<Name>& list, const Token* caller);
@@ -89,8 +91,8 @@ namespace Rune {
 
         public:
 
-        Checker(const std::vector<Token>& tokens, const std::string& fileName)
-            : tokens(tokens), fileName(fileName) {}
+        Checker(const std::vector<Token>& tokens, std::string  fileName)
+            : tokens(tokens), fileName(std::move(fileName)) {}
 
         void check();
     };

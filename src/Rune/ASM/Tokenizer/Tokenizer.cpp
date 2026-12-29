@@ -55,6 +55,11 @@ void Tokenizer::pollToken(std::string word) {
     else if (word[0] == '$')     { type = TokenType::Hex; word.erase(0, 1); }
     else if (word[0] >= '0' && word[0] <= '9') { type = TokenType::Number; }
 
+    // "std.rasm" blir std.rasm. Saknas sista " får det vara kvar, så att Checkern ser felet.
+    if (type == TokenType::String && word.size() >= 2 && word.back() == '"') {
+        word = word.substr(1, word.size() - 2);
+    }
+
     tokens.push_back({type, word, line, start});
 }
 
