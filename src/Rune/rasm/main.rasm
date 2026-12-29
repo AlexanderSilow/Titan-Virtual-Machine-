@@ -1,0 +1,51 @@
+
+@define SYS_EXIT 0
+@define SYS_WRITE 1
+
+@macro print:
+    mov r 1
+    syscall
+@end
+
+@macro push %r0:
+    mov f mp
+    mov mp sp
+    sto %r0
+    sub sp 1
+    mov mp f
+@end
+
+@macro push %i0:
+    mov f mp
+    mov mp sp
+    sto %i0
+    sub sp 1
+    mov mp f
+@end
+
+@macro pop %r0:
+    mov f mp
+    add sp 1
+    mov mp sp
+    lod %r0
+    mov mp f
+@end
+
+@macro store %i0 %i1:
+    @store %i0
+    @store %i1
+@end
+
+main:
+    mov sp 0
+    sub sp 1
+
+    mov b 10
+
+    push 15
+    pop a 15
+
+    print
+
+    mov r 0
+    syscall
