@@ -271,7 +271,7 @@ void Assembler::assemble() {
                         }
 
 
-                        tokens.erase(tokens.begin() + index);
+                        tokens.erase(tokens.begin() + index, tokens.begin() + index + 1 + macro.arguments.size());
                         tokens.insert(tokens.begin() + index, macro.tokens.begin(), macro.tokens.end());
                         index--;
                         isLabel = false;
@@ -349,6 +349,12 @@ void Assembler::assemble() {
 
         if (get().type == TokenType::Define) {
             advance(); advance(); continue;
+        }
+
+        // En label: namnet och kolonet är redan klara från första varvet
+        if (get().type == TokenType::Identifier && index + 1 < tokens.size() &&
+            tokens[index + 1].type == TokenType::Colon) {
+            advance(); continue;
         }
 
         throwUnexpectedToken(get(), "Unknown token");
