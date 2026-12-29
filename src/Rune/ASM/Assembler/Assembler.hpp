@@ -5,9 +5,9 @@
 
 #include "ByteCode/Instructions/Instructions.hpp"
 #include "ByteCode/Registers/Registers.hpp"
-#include "Rune/ASM/Box/Box.hpp"
-#include "Rune/ASM/Label/Label.hpp"
-#include "Rune/ASM/Macro/Macro.hpp"
+#include "Rune/ASM/Box.hpp"
+#include "Rune/ASM/Label.hpp"
+#include "Rune/ASM/Macro.hpp"
 
 #include "Rune/ASM/Tokenizer/Tokenizer.hpp"
 

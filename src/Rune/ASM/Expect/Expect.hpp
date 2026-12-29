@@ -1,5 +1,5 @@
 #pragma once
-#include "Rune/ASM/Token/Token.hpp"
+#include "Rune/ASM/Token.hpp"
 
 namespace Rune {
     namespace Expect {

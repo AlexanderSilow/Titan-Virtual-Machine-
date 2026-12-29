@@ -1,8 +1,8 @@
 #pragma once
 #include <vector>
 
-#include "Rune/ASM/Argument/Argument.hpp"
-#include "Rune/ASM/Token/Token.hpp"
+#include "Rune/ASM/Argument.hpp"
+#include "Rune/ASM/Token.hpp"
 
 namespace Rune {
     struct Macro {

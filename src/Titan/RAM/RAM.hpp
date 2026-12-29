@@ -3,7 +3,7 @@
 #include <vector>
 
 #include "System/types.hpp"
-#include "Titan/MemoryBox/MemoryBox.hpp"
+#include "Titan/MemoryBox.hpp"
 
 namespace Titan {
     class RAM {

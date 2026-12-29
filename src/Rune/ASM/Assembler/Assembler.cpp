@@ -1,12 +1,12 @@
 #include "Assembler.hpp"
 #include "Rune/ASM/Expect/Expect.hpp"
 
-#include "Rune/ASM/Argument/Argument.hpp"
+#include "Rune/ASM/Argument.hpp"
 
 #include <bitset>
 #include <iostream>
 
-#include "Rune/ASM/Binding/Binding.hpp"
+#include "Rune/ASM/Binding.hpp"
 
 using namespace Rune;
 using namespace Rune::Expect;

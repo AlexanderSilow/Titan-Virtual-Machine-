@@ -2,7 +2,7 @@
 #include <string>
 #include <vector>
 
-#include "Rune/ASM/Token/Token.hpp"
+#include "Rune/ASM/Token.hpp"
 
 namespace Rune {
     // Ligger mellan Tokenizer och Assembler.
