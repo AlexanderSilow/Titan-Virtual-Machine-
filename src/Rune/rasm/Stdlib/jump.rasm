@@ -1,0 +1,45 @@
+
+@macro jmp %i0:
+    mov pc %i0
+@end
+
+@macro jmp %r0:
+    mov pc %r0
+@end
+
+@macro je %i0:
+    and fl 1
+    add pc fl
+    add pc 1
+    jmp %i0
+@end
+
+@macro jne %i0:
+    and fl 1
+    add pc fl
+    jmp %i0
+@end
+
+@macro jz %r0 %i0:
+    cmp %r0 0
+    je %i0
+@end
+
+@macro jnz %r0 %i0:
+    cmp %r0 0
+    jne %i0
+@end
+
+; Hoppa om biten är 0
+@macro jb0 %r0 %i0 %i1:
+    mov fl %r0
+    and fl %i0
+    jz fl %i1
+@end
+
+; Hoppa om biten är 1
+@macro jb1 %r0 %i0 %i1:
+    mov fl %r0
+    and fl %i0
+    jnz fl %i1
+@end

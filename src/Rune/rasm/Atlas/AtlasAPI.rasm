@@ -1,0 +1,105 @@
+
+@include "../Stdlib/stack.rasm"
+@include "../Stdlib/jump.rasm"
+@include "../Stdlib/function.rasm"
+@include "../Stdlib/sys.rasm"
+@include "../Stdlib/math.rasm"
+
+@include "../Stdlib/key.rasm"
+
+@define FONT $D800
+
+@macro pos %r0 %r1:
+    mov mp %r1
+    add mp mp
+    add mp mp
+    add mp %r1      ; y * 5
+
+    add mp mp
+    add mp mp
+    add mp mp
+    add mp mp
+    add mp mp
+    add mp mp       ; y * 320
+
+    nor mp 0        ; vänd
+    add mp 57281    ; börja på nedersta raden
+
+    add mp %r0      ; + x
+@end
+
+createWindow:
+    mov r SYS_WIN_OPEN
+    syscall
+    ret
+
+closeWindow:
+    mov r SYS_WIN_CLOSE
+    syscall
+    ret
+
+display:
+    mov r SYS_WIN_DRAW
+    syscall
+    ret
+
+clear:
+    mov mb BANK_WIN
+    push mp
+    mov mp 0
+
+    .loop:
+        sto a
+        add mp 1
+
+        cmp mp WIN_SIZE
+        je .done
+
+        jmp .loop
+
+    .done:
+        pop mp
+        mov mb BANK_RASM
+        ret
+
+;   a = vilken bokstav i fonten (0 = A)
+;   b = x, c = y, nere till vänster på bokstaven
+;   d = färg
+drawChar:
+    pusha
+    push mp
+
+    pos b c
+    sub mp 2240         ; 7 rader upp, för fonten börjar med översta raden
+
+    add a a
+    add a a
+    add a a             ; a * 8
+    add a FONT
+    mov mm a            ; mm läser i fonten, mp ritar på skärmen
+
+    mov mb BANK_WIN
+    mov e 8             ; 8 rader
+
+    .row:
+        lodm b          ; radens 8 pixlar
+        mov c 8
+
+        .bit:
+            jb0 b $80 .next     ; 0 = rita inget
+            sto d
+        .next:
+            add mp 1    ; en pixel åt höger
+            add b b     ; nästa bit
+            sub c 1
+            jnz c .bit
+
+        add mm 1        ; nästa rad i fonten
+        add mp 312      ; en rad ner och 8 pixlar tillbaka
+        sub e 1
+        jnz e .row
+
+    mov mb BANK_RASM
+    pop mp
+    popa
+    ret

@@ -13,7 +13,7 @@
 namespace Titan {
     class Machine {
         CPU cpu{};
-        RAM ram{};
+        std::vector<RAM> banks = std::vector<RAM>(2048);
 
         Rune::Tokenizer tokenizer{};
 

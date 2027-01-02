@@ -1,0 +1,49 @@
+
+@include "stack.rasm"
+
+@define SYS_EXIT     0
+@define SYS_WRITE    1
+@define SYS_NEW_LINE 2
+
+@define SYS_WIN_OPEN     3
+@define SYS_WIN_CLOSE    4
+@define SYS_WIN_DRAW     5
+@define SYS_WIN_KEY_DOWN 6
+
+
+@define BANK_RASM 0
+@define BANK_WIN  1
+
+
+@define WIN_SIZE   $E100
+@define WIN_WIDTH  320
+@define WIN_HEIGHT 180
+
+
+@macro exit:
+    mov r 0
+    syscall
+@end
+
+@macro prt %r0:
+    push a r
+    mov a %r0
+    mov r SYS_WRITE
+    syscall
+    pop r a
+@end
+
+@macro prt %i0:
+    push a r
+    mov a %i0
+    mov r SYS_WRITE
+    syscall
+    pop r a
+@end
+
+@macro nl:
+    push r
+    mov r SYS_NEW_LINE
+    syscall
+    pop r
+@end

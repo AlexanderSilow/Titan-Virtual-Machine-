@@ -7,7 +7,7 @@ namespace Rune {
         Move, Add, Sub, Load, Store, LoadMacro, StoreMacro, Compare, And, Nor, Syscall,
 
         // Register
-        A, B, C, D, E, F, R, MP, MM, SP, PC, FL,
+        A, B, C, D, E, F, R, MP, MM, MB, SP, PC, FL,
 
         // Skrivs med @
         Org, Define, Macro, End, Include, StoreData,
@@ -16,6 +16,7 @@ namespace Rune {
         Identifier,    // loop  main  score  .again
         Number,        // 10
         Hex,           // $8000
+        Binary,        // 0b00011000
         Character,     // 'A'
         String,        // "std.rasm"
 

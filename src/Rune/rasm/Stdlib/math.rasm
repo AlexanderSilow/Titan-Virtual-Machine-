@@ -1,0 +1,117 @@
+@include "stack.rasm"
+@include "jump.rasm"
+@include "function.rasm"
+
+@macro mul %r0 %r1:
+    push %r0
+    push %r1
+    call math_mul
+    add sp 1
+    pop %r0
+@end
+
+@macro mul %r0 %i0:
+    push %r0
+    push %i0
+    call math_mul
+    add sp 1
+    pop %r0
+@end
+
+@macro div %r0 %r1:
+    push %r0
+    push %r1
+    call math_div
+    add sp 1
+    pop %r0
+@end
+
+@macro div %r0 %i0:
+    push %r0
+    push %i0
+    call math_div
+    add sp 1
+    pop %r0
+@end
+
+@macro mod %r0 %r1:
+    push %r0
+    push %r1
+    call math_div
+    pop %r0
+    add sp 1
+@end
+
+@macro mod %r0 %i0:
+    push %r0
+    push %i0
+    call math_div
+    pop %r0
+    add sp 1
+@end
+
+jmp math_end
+
+math_mul:
+    push a b c d e
+    mov mm sp
+    add mm 7
+    lodm b
+    add mm 1
+    lodm a
+
+    mov c 0
+    mov d 16
+    .loop:
+        add c c
+        mov e b
+        and e $8000
+        jz e .next
+        add c a
+    .next:
+        add b b
+        sub d 1
+        jnz d .loop
+
+    mov mm sp
+    add mm 8
+    stom c
+    pop e d c b a
+    ret
+
+math_div:
+    push a b c d e
+    mov mm sp
+    add mm 7
+    lodm b
+    add mm 1
+    lodm a
+
+    mov c 0
+    mov d 16
+    .loop:
+        add c c
+        mov e a
+        and e $8000
+        jz e .shift
+        add c 1
+    .shift:
+        add a a
+        cmp c b
+        and fl 4
+        jnz fl .next
+        sub c b
+        add a 1
+    .next:
+        sub d 1
+        jnz d .loop
+
+    mov mm sp
+    add mm 7
+    stom c
+    add mm 1
+    stom a
+    pop e d c b a
+    ret
+
+math_end:

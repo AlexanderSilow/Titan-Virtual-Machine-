@@ -10,11 +10,7 @@ RAM::RAM() {
 }
 
 void RAM::clear() {
-    boxes.clear();
-
-    for (int i{0}; i < std::pow(2, 16); i++) {
-        boxes.push_back({0, 0, 0});
-    }
+    boxes.assign(65536, {0, 0, 0});
 }
 
 void RAM::store(u16 address, MemoryBox new_box) {

@@ -2,6 +2,7 @@
 #include "Rune/ASM/Expect/Expect.hpp"
 
 #include "Rune/ASM/Argument.hpp"
+#include "Rune/ASM/Include.hpp"
 
 #include <bitset>
 #include <iostream>
@@ -14,7 +15,7 @@ using namespace Rune::Expect;
 using namespace Titan;
 
 void Assembler::inplace(std::fstream& bin, u16 adress, u8 instruction, u8 register_, u16 value) {
-    bin.seekp(adress * 34);
+    bin.seekp(adress * 33);
     bin << std::bitset<8>  (instruction)
         << std::bitset<8>  (register_)
         << std::bitset<16> (value)
@@ -33,6 +34,7 @@ u8 Assembler::tokenToRegister(const TokenType type) {
         case TokenType::FL: return Registers::FL;
         case TokenType::MP: return Registers::MP;
         case TokenType::MM: return Registers::MM;
+        case TokenType::MB: return Registers::MB;
         case TokenType::SP: return Registers::SP;
         case TokenType::PC: return Registers::PC;
         default: throwUnexpectedToken(get(), "Unexpected register");
@@ -61,6 +63,7 @@ u16 Assembler::tokenToValue(const Token &token) {
         case TokenType::Number:     expectValueInRange(std::stoi(token.value), token); return std::stoi(token.value);
         case TokenType::Identifier: return tokenToLabel(token);
         case TokenType::Hex:        expectValueInRange(std::stoi(token.value, nullptr, 16), token); return std::stoi(token.value, nullptr, 16);
+        case TokenType::Binary:     expectValueInRange(std::stoi(token.value, nullptr, 2), token); return std::stoi(token.value, nullptr, 2);
         case TokenType::Character:  throwUndefinedBehavior("Character");
         case TokenType::String:     throwUndefinedBehavior("String");
         default: return tokenToRegister(token.type);
@@ -89,6 +92,7 @@ bool Assembler::isTokenRegister(TokenType type) {
         case TokenType::FL: return true;
         case TokenType::MP: return true;
         case TokenType::MM: return true;
+        case TokenType::MB: return true;
         case TokenType::SP: return true;
         case TokenType::PC: return true;
         default: return false;
@@ -255,13 +259,27 @@ void Assembler::assemble() {
             advance();
             expect(TokenType::String, get());
 
-            Tokenizer tokenizer;
-            tokenizer.open(RASM_DIR "/" + get().value);
+            std::string path = includePath(get().file, get().value);
+            bool isFileIncluded = false;
 
-            tokenizer.read();
+            for (const auto& include : included) {
+                if (include == path) {
+                    isFileIncluded = true;
+                }
+            }
+
+            Tokenizer tokenizer;
+
+            if (!isFileIncluded) { included.push_back(path); tokenizer.open(path); }
 
             tokens.erase(tokens.begin() + index - 1, tokens.begin() + index + 1);
-            tokens.insert(tokens.begin() + index - 1, tokenizer.get().begin(), tokenizer.get().end());
+
+            if (!isFileIncluded) {
+                tokenizer.read();
+
+                tokens.insert(tokens.begin() + index - 1, tokenizer.get().begin(), tokenizer.get().end());
+            }
+
             index -= 2;
 
             continue;

@@ -1,0 +1,13 @@
+
+@include "stack.rasm"
+
+@macro call %i0:
+    push pc
+    mov pc %i0
+@end
+
+@macro ret:
+    pop mm
+    add mm 3
+    mov pc mm
+@end

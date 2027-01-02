@@ -40,6 +40,7 @@ void Tokenizer::pollToken(std::string word) {
     else if (word == "r")        { type = TokenType::R; }
     else if (word == "mp")       { type = TokenType::MP; }
     else if (word == "mm")       { type = TokenType::MM; }
+    else if (word == "mb")       { type = TokenType::MB; }
     else if (word == "sp")       { type = TokenType::SP; }
     else if (word == "pc")       { type = TokenType::PC; }
     else if (word == "fl")       { type = TokenType::FL; }
@@ -58,6 +59,7 @@ void Tokenizer::pollToken(std::string word) {
     else if (word[0] == '\'')    { type = TokenType::Character; }
     else if (word[0] == '"')     { type = TokenType::String; }
     else if (word[0] == '$')     { type = TokenType::Hex; word.erase(0, 1); }
+    else if (word.starts_with("0b")) { type = TokenType::Binary; word.erase(0, 2); }
     else if (word[0] >= '0' && word[0] <= '9') { type = TokenType::Number; }
 
     // "std.rasm" blir std.rasm. Saknas sista " får det vara kvar, så att Checkern ser felet.
@@ -72,6 +74,9 @@ void Tokenizer::read() {
     std::string text;
 
     while (std::getline(file, text)) {
+        // Windows avslutar rader med \r\n, och Linux lämnar kvar \r
+        if (!text.empty() && text.back() == '\r') text.pop_back();
+
         std::string word;
 
         line++;

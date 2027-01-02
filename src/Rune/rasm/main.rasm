@@ -1,8 +1,46 @@
 
+mov sp $FFFF
+mov pc main
 
-@include "std.rasm"
+@include "Stdlib/stack.rasm"
+@include "Stdlib/jump.rasm"
+@include "Stdlib/function.rasm"
+@include "Stdlib/sys.rasm"
+
+@include "Stdlib/key.rasm"
+
+@include "Atlas/AtlasAPI.rasm"
+
 
 main:
+    call createWindow
 
+    .loop:
 
-    exit
+    mov a KEY_ESC
+    mov r SYS_WIN_KEY_DOWN
+    syscall
+    cmp a 1
+    jne .esc
+
+    call closeWindow
+
+    mov r 0
+    syscall
+
+    .esc:
+
+    mov a $0000
+    call clear
+
+    mov a 0
+    mov b 100
+    mov c 100
+    mov d $FFFF
+    call drawChar
+
+    call display
+
+    jmp .loop
+
+@include "Atlas/AtlasFont.rasm"     ; alltid sist

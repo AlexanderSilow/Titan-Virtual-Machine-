@@ -1,0 +1,11 @@
+
+@org $D800
+
+@store 0b00000000
+@store 0b00011000
+@store 0b00100100
+@store 0b01000010
+@store 0b01111110
+@store 0b01000010
+@store 0b01000010
+@store 0b01000010

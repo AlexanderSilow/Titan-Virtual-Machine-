@@ -2,6 +2,7 @@
 
 #include "System/types.hpp"
 #include "Titan/RAM/RAM.hpp"
+#include "Titan/Window/Window.hpp"
 
 
 namespace Titan {
@@ -20,10 +21,13 @@ namespace Titan {
         u16 FL = 0;
         u16 MP = 0;
         u16 MM = 0;
+        u16 MB = 0;
         u16 SP = 0;
         u16 PC = 0;
 
-        void run(RAM& ram);
+        Window window;
+
+        void run(std::vector<RAM>& banks);
 
         void setRegisterValue(RAM& ram, u16 value);
         [[nodiscard]] u16 getRegisterFromByte(u8 register_) const;

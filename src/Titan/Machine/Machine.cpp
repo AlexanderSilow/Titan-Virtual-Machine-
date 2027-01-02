@@ -9,7 +9,7 @@ using namespace Titan;
 Machine::Machine() = default;
 
 void Machine::openBin() {
-    bin.open(TITAN_BIN);
+    bin.open(TITAN_BIN, std::ios::in | std::ios::out | std::ios::binary | std::ios::trunc);
 
     if (!bin.is_open()) {
         throw std::runtime_error("Could not open bin.");
@@ -42,7 +42,7 @@ void Machine::run() {
 
     disassembleBin();
 
-    cpu.run(ram);
+    cpu.run(banks);
 }
 
 void Machine::disassembleBin() {
@@ -70,7 +70,7 @@ void Machine::disassembleBin() {
         box.register_   = (instruction >> 16) & 0xFF;
         box.value       =  instruction        & 0xFFFF;
 
-        ram.store(index, box);
+        banks[0].store(index, box);
         index++;
     }
 }

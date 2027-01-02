@@ -26,6 +26,7 @@ namespace Rune {
         u16 locationCounter = 0;
         size_t index = 0;
 
+        std::vector<std::string> included;
 
         Token& get() { return tokens[index]; }
 

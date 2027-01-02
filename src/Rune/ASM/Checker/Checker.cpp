@@ -4,6 +4,7 @@
 #include <fstream>
 #include <stdexcept>
 
+#include "Rune/ASM/Include.hpp"
 #include "Rune/ASM/Tokenizer/Tokenizer.hpp"
 
 using namespace Rune;
@@ -50,6 +51,7 @@ bool Checker::isRegister(const Token& token) {
         case TokenType::R:
         case TokenType::MP:
         case TokenType::MM:
+        case TokenType::MB:
         case TokenType::SP:
         case TokenType::PC:
         case TokenType::FL: return true;
@@ -82,6 +84,7 @@ bool Checker::isOperand(const Token& token) {
         case TokenType::Identifier:
         case TokenType::Number:
         case TokenType::Hex:
+        case TokenType::Binary:
         case TokenType::Character:
         case TokenType::String:
         case TokenType::RegisterArg:
@@ -180,23 +183,32 @@ void Checker::readIncludes() {
         // Saknas citattecken säger checkStatement till senare
         if (name.type != TokenType::String || name.value[0] == '"') continue;
 
-        if (std::find(files.begin(), files.end(), name.value) != files.end()) {
-            error(name, "'" + name.value + "' is already included");
+        std::string path = includePath(name.file, name.value);
+
+        if (path == files[0]) {
+            error(name, "'" + name.value + "' is the file you start from, it can not be included");
             continue;
         }
 
-        std::ifstream exists(folder() + name.value);
+        // Filen är redan med, så hoppa över den precis som assemblern
+        if (std::find(files.begin(), files.end(), path) != files.end()) {
+            tokens.erase(tokens.begin() + index, tokens.begin() + index + 2);
+            index--;
+            continue;
+        }
+
+        std::ifstream exists(folder() + path);
         if (name.value.empty() || !exists.is_open()) {
             error(name, "Can not find the file '" + name.value + "'");
             continue;
         }
 
-        files.push_back(name.value);
+        files.push_back(path);
 
         Tokenizer tokenizer;
-        tokenizer.open(folder() + name.value);
+        tokenizer.open(folder() + path);
         tokenizer.read();
-        for (auto& token : tokenizer.get()) token.file = name.value;
+        for (auto& token : tokenizer.get()) token.file = path;
 
         tokens.erase(tokens.begin() + index, tokens.begin() + index + 2);
         tokens.insert(tokens.begin() + index, tokenizer.get().begin(), tokenizer.get().end());
@@ -304,7 +316,7 @@ void Checker::checkLabel() {
 
     if (isInstruction(name))   { error(name, "'" + name.value + "' is an instruction, a label can not have that name"); return; }
     if (isRegister(name))      { error(name, "'" + name.value + "' is a register, a label can not have that name"); return; }
-    if (name.type == TokenType::Number) { error(name, "A label can not start with a digit"); return; }
+    if (name.type == TokenType::Number || name.type == TokenType::Binary) { error(name, "A label can not start with a digit"); return; }
     if (name.type != TokenType::Identifier) { error(name, "'" + name.value + "' can not be the name of a label"); return; }
 
     if (isMacro(name.value)) { error(name, "'" + name.value + "' is already the name of a macro"); return; }
@@ -536,7 +548,7 @@ bool Checker::checkValue(const Token& token, const std::string& owner, bool abov
     if (isRegister(token)) return true;
     if (token.type == TokenType::RegisterArg || token.type == TokenType::ValueArg) return checkArgument(token);
 
-    if (token.type == TokenType::Number || token.type == TokenType::Hex) {
+    if (token.type == TokenType::Number || token.type == TokenType::Hex || token.type == TokenType::Binary) {
         std::string digits = "0123456789";
         int base = 10;
 
@@ -544,6 +556,11 @@ bool Checker::checkValue(const Token& token, const std::string& owner, bool abov
             digits = "0123456789abcdefABCDEF";
             base = 16;
             value = "$" + value;
+        }
+        if (token.type == TokenType::Binary) {
+            digits = "01";
+            base = 2;
+            value = "0b" + value;
         }
 
         if (token.value.empty() || token.value.find_first_not_of(digits) != std::string::npos) {
@@ -765,6 +782,7 @@ void Checker::throwErrors() {
             if (e.token.line >= 1 && e.token.line <= (int)lines.size()) {
                 size_t length = e.token.value.size();
                 if (e.token.type == TokenType::Hex) length++;   // $ är borttaget ur value
+                if (e.token.type == TokenType::Binary) length += 2;   // 0b är borttaget ur value
                 if (e.token.type == TokenType::String && e.token.value[0] != '"') length += 2;   // båda " är borttagna
 
                 text += "  " + number + " | " + lines[e.token.line - 1] + "\n";
